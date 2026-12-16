@@ -1,0 +1,6 @@
+# Build of the application (see MM-Fit.spec)
+build/
+dist/
+__pycache__/
+*.dmg
+.DS_Store

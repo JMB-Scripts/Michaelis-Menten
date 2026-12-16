@@ -1,0 +1,117 @@
+# Builds the MM-Fit application on macOS and Windows.
+#
+# - "Run workflow" button (Actions tab): test build. The files can be downloaded from the run
+#   page for 14 days; nothing is published.
+# - Pushing a tag such as v6.8 (or creating a release with this tag on GitHub): builds, then
+#   attaches the files to the release of this tag (Releases page).
+# - "Run workflow" with a release tag: builds the current code again and attaches the files to
+#   this release (if its first build failed, for instance).
+name: Build MM-Fit
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release to attach the files to (for instance v6.8). Empty: test build only.'
+        required: false
+        default: ''
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write          # needed to attach the files to the release
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest       # Apple Silicon (M1 and later)
+            name: macOS
+          - os: windows-latest     # x64, also runs on Windows ARM
+            name: Windows
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || 'test' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2     # this action has no short v10 tag
+
+      - name: Build
+        run: >
+          uv run --no-project --python 3.13 --with-requirements requirements.txt
+          --with pyinstaller==6.16.0 --with pillow
+          pyinstaller --noconfirm MM-Fit.spec
+
+      - name: Check that the application starts (macOS)
+        if: runner.os == 'macOS'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          ./dist/MM-Fit.app/Contents/MacOS/MM-Fit &
+          sleep 40
+          kill -0 $! || { echo "The application stopped by itself"; exit 1; }
+          kill $!
+
+      - name: Check that the application starts (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          foreach ($exe in "dist\MM-Fit.exe", "dist\MM-Fit\MM-Fit.exe") {
+            $p = Start-Process -FilePath $exe -PassThru
+            Start-Sleep -Seconds 60
+            if ($p.HasExited) { Write-Error "$exe stopped by itself (code $($p.ExitCode))"; exit 1 }
+            Stop-Process -Id $p.Id -Force
+            Start-Sleep -Seconds 5
+          }
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir dmg
+          cp -R dist/MM-Fit.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "MM-Fit" -srcfolder dmg -format UDZO \
+            "MM-Fit-$VERSION-macOS.dmg"
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Copy-Item dist\MM-Fit.exe "MM-Fit-$env:VERSION-Windows.exe"
+          Compress-Archive -Path dist\MM-Fit -DestinationPath "MM-Fit-$env:VERSION-Windows.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MM-Fit-${{ matrix.name }}
+          path: |
+            MM-Fit-*.dmg
+            MM-Fit-*.exe
+            MM-Fit-*.zip
+          retention-days: 14
+          compression-level: 0     # already compressed
+
+  release:
+    if: github.ref_type == 'tag' || inputs.release_tag != ''
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - name: Attach the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          # The release may already exist if it was created on the GitHub page
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "MM-Fit $TAG" --generate-notes
+          gh release upload "$TAG" MM-Fit-* --repo "$GITHUB_REPOSITORY" --clobber

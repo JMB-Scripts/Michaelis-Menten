@@ -7,7 +7,7 @@ If you found this project useful, used it, or needed to customize it (e.g., addi
 Your feedback is essential to help me improve and continue this project. 
 You can [reach out to me via email](jean-marie.bourhis@univ-grenoble-alpes.fr).
 
-Stand-alone version for Windows, Mac, Linux are avalible to download at the end of the README
+Stand-alone versions for Mac and Windows can be downloaded from the [**Releases page**](https://github.com/JMB-Scripts/Michaelis-Menten/releases/latest) (see [Download](#-download)).
 
 You can also use new the web version (on desktop or mobile) [here](https://jmb-scripts.github.io/MM-Fit-Web/index.html)
 
@@ -31,12 +31,26 @@ You can also use new the web version (on desktop or mobile) [here](https://jmb-s
 
 
 ## Version 6.x Major update
-🔄 Version 6.3 — Latest Release
+🔄 Version 6.8 — Latest Release
 
-Released: November 2026
+Released: December 2026
 Status: Stable
 
-## 🚀 What's New in MM-Fit v6.3
+## 🚀 What's New in MM-Fit v6.8
+
+### ⚙ Settings window
+The **"Set Units"** and **"Change Colors"** buttons are replaced by a single **"⚙ Settings"** button, which gathers:
+* **Units** of the X ([S]0) and Y (v0) axes, as before (`_` for subscripts, `^` for superscripts).
+* **Series colors:** "🎲 Random colors" draws a new palette, and every palette is kept: **◀ Previous** and **Next ▶** go back to a palette tried before. The colors are applied to the plot right away to try them; "Cancel" brings back the colors used when the window was opened.
+* **Cone width:** the residual cone was fixed at ±10% of the fitted value; it can now be narrowed or widened (10% by default). The cone width is also the outlier threshold: a point outside the cone is an outlier everywhere (red circle on the residuals, red value in the printed table and in "Exclude data").
+* **Red circles:** the red circles around the outliers on the residual plots can be hidden. The outliers **stay in red in the printed table** (and in "Exclude data").
+
+The same Settings window is in the [web version](https://jmb-scripts.github.io/MM-Fit-Web/index.html) (desktop and mobile).
+
+### 📦 Stand-alone apps built on GitHub
+The Mac (`.dmg`) and Windows (`.exe`) apps are now built automatically by GitHub Actions and attached to each release (see [Download](#-download)). The first start is fast: the list of fonts of matplotlib is shipped with the app.
+
+## What was new in MM-Fit v6.3
 
 ### ✏️ Editable Data Table
 * **Manual Cell Editing:** Removed strict row-selection behavior. Users can now double-click any cell in the main table to manually edit values after pasting, allowing for quick corrections without needing to re-paste from Excel.
@@ -67,39 +81,40 @@ Status: Stable
  
 ## Dependencies:
 
-The following Python libraries are required:
+The following Python libraries are required (exact versions in `requirements.txt`):
 	•	PyQt5
 	•	numpy
-	•	pandas
 	•	matplotlib
 	•	scipy
  
 ## Installation from the script:
 
-Ensure you have Python installed on your system.
+Ensure you have Python (3.10 to 3.13) installed on your system.
 
-Install the required packages using `pip`:
+The simplest way is [uv](https://docs.astral.sh/uv/): one command creates a clean environment and runs the script, nothing to install or activate:
+
+```bash
+uv run --no-project --python 3.13 --with-requirements requirements.txt python MM-fit-v6.8.py
+```
+
+Or with `pip`:
 
 ```bash
 # Create and activate a virtual environment (optional but recommended)
 python -m venv mmfit-env
 source mmfit-env/bin/activate
 # On Windows use: mmfit-env\Scripts\activate
-```
-
-# Install required packages
-```bash
-pip install PyQt5 numpy pandas matplotlib scipy
+pip install -r requirements.txt
 ```
 or 
 ```bash
 conda create -n mmfit-env python=3.12
 conda activate mmfit-env
-conda install pyqt5 numpy pandas matplotlib scipy
+conda install pyqt5 numpy matplotlib scipy
 ```
 # Run the script:
 ```bash
-python MM-fit-v5.x.py
+python MM-fit-v6.8.py
 ```
 ## Video tutorial:
 
@@ -140,7 +155,7 @@ Micahelis Menten representation with the fit (Km and error, Vmax and error, and 
 <img width="1312" height="840" alt="image" src="https://github.com/user-attachments/assets/822fb31a-e628-47ad-9a6e-a7e10128c1a7" />
 
 
-At the bottom of the plot you can see residuals (Exp values - Fit values) with a color cone for values at +/- 5% from the fit value. 
+At the bottom of the plot you can see residuals (Exp values - Fit values) with a color cone for values at ± 10% from the fit value (the width of the cone can be changed in "⚙ Settings"). Points outside the cone are circled in red (the circles can be hidden in "⚙ Settings"). 
 
 5. Click LB plot to draw Lineweaver and Burk Plot to get the plot :
 
@@ -186,29 +201,28 @@ Close the LB plot window to get back to the GUI
 1. Ensure all values are valid and in the correct format like 12E03  (for 12000 e.g., scientific notation) before fitting. 
 2. In principle, it should accept numbers with commas or dots i.e. 1,2E-03 or 1.2E-03.
 3. If copying from Excel, ensure the data is in two columns with the substrate concentration in the first column and the observed reaction rate in the second.
-4. It's possible to make an exe file for Windows using "pyinstaller" or "py2app", to distribute the script on computers that don't have Python install:
+4. **Building the stand-alone app** (for developers): `MM-Fit.spec` builds the app with PyInstaller, on macOS and on Windows. With [uv](https://docs.astral.sh/uv/), one command creates a clean environment and builds:
 
    ```bash
-      pyinstaller -F MM-v6.x.py
+   uv run --no-project --python 3.13 --with-requirements requirements.txt --with pyinstaller==6.16.0 --with pillow pyinstaller --noconfirm MM-Fit.spec
    ```
 
-   /!\ For the first run be patient, the embeded matplotlib needs to compile and it takes sometimes /!\ (this should be solve in the 5.5 version)
+   The result is in `dist/`: `MM-Fit.app` on macOS; on Windows `MM-Fit.exe` (a single file) and the `MM-Fit` folder (starts faster, to be zipped).
+   GitHub Actions (`.github/workflows/build.yml`) runs the same command on macOS and Windows: pushing a tag such as `v6.8` builds both apps and attaches them to the release.
    
-## Stand-alone versions are here v6.x (last release):
-   /!\ For the first run be patient, the embeded matplotlib needs to compile and it takes sometimes /!\ (this should be solved since the 5.5 version)
+## 📥 Download
 
-=> For Mac (if it doesn't start go to Privacy & Security and click on open anyway, as I'm an unidentify develloper) :
+**Version 6.8**: download the latest version from the [**Releases page**](https://github.com/JMB-Scripts/Michaelis-Menten/releases/latest). Nothing to install, no administrator rights needed.
 
+- **Mac** (Apple Silicon, M1 and later): `MM-Fit-…-macOS.dmg`. Open it and drag MM-Fit into Applications (or any folder).
+- **Windows** (64-bit): `MM-Fit-…-Windows.exe`, a single file that runs as it is. If it is slow to start or blocked by an antivirus, use `MM-Fit-…-Windows.zip` instead: unzip it and run `MM-Fit.exe` in the folder.
+- **Linux**: use the Python script (see Installation), or the [web version](https://jmb-scripts.github.io/MM-Fit-Web/index.html).
 
-[Get it from Here](https://cloud.univ-grenoble-alpes.fr/s/bgsGDbjHcMdR3fS)
+**First start.** The apps are not signed (I'm not an official developer), so the system asks for a confirmation once:
 
-=> For Windows Just one file (it will be a bit slow start (solved since the 5.5 version), but can be place anywhere):
+- **Mac**: if macOS says the app cannot be opened, go to System Settings > Privacy & Security, scroll down to the Security section and click "Open Anyway".
+- **Windows**: if a blue window says "Windows protected your PC", click "More info", then "Run anyway".
 
-[Get it from Here](https://cloud.univ-grenoble-alpes.fr/s/H2GMHR3yLCHNzKY)
+**Previous versions** (v6.3 and before): [Mac](https://cloud.univ-grenoble-alpes.fr/s/bgsGDbjHcMdR3fS), [Windows](https://cloud.univ-grenoble-alpes.fr/s/H2GMHR3yLCHNzKY), [Linux (5.0)](https://cloud.univ-grenoble-alpes.fr/s/cdAbePCEzCoDzrF).
 
-=> For Linux (5.0):(rather use python directly) 
-
-[Get it from Here](https://cloud.univ-grenoble-alpes.fr/s/cdAbePCEzCoDzrF)
-
-  
 Don't hesitate to reach me if you need help setting it up  [reach out to me via email](jean-marie.bourhis@univ-grenoble-alpes.fr).

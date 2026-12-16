@@ -1,0 +1,5 @@
+# Packages needed to run MM-Fit:   pip install -r requirements.txt
+PyQt5==5.15.11
+numpy==2.2.6
+scipy==1.15.2
+matplotlib==3.10.8
